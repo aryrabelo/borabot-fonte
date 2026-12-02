@@ -1,4 +1,4 @@
-# borabot-fonte
+# borabot-temp
 
 Fonte correspondente do **Bora.Bot** (`https://app.bora.bot` e o app de Mac Bora.Bot), uma versão
 modificada do [agentes.chat](https://github.com/agentes-chat/agentes-chat). Não é o agentes.chat oficial
