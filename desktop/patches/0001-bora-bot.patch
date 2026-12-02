@@ -1,0 +1,256 @@
+--- a/apps/desktop/src/control/pair.ts
++++ b/apps/desktop/src/control/pair.ts
+@@ -34,9 +34,10 @@ export const PAIR_OFFERED_PREF = "pairOffered";
+ 
+ export const targetKey = (t: Pick<PairTarget, "server" | "orgId">) => `${t.server} ${t.orgId}`;
+ 
+-const PAIR_LINK = /^agenteschat:\/\/pair\/?\?(.*)$/i;
++// Bora.Bot (modificado do agentes.chat): deep_link.rs `pair_url` writes the app's own scheme.
++const PAIR_LINK = /^borabot:\/\/pair\/?\?(.*)$/i;
+ 
+-/** `agenteschat://pair?server=&link=` as Rust hands it over: the server and the code as stored (`ABCDEFGH`). */
++/** `borabot://pair?server=&link=` as Rust hands it over: the server and the code as stored (`ABCDEFGH`). */
+ export function parsePairLink(raw: string): { server: string; code: string } | null {
+   const query = PAIR_LINK.exec(raw.trim())?.[1];
+   if (query === undefined) return null;
+--- a/apps/desktop/src/windows/Prefs.tsx
++++ b/apps/desktop/src/windows/Prefs.tsx
+@@ -23,10 +23,8 @@ import { Updates } from "./prefs/Updates";
+ 
+ export type PrefTab = "general" | "servers" | "folders" | "tools" | "activity" | "advanced" | "updates";
+ type Tab = { id: PrefTab; icon: IconName };
+-const APP_TABS: Tab[] = [
+-  { id: "general", icon: "settings" },
+-  { id: "servers", icon: "globe" },
+-];
++// Bora.Bot (modificado do agentes.chat): one server, so no Servers tab; a page asking for it gets General.
++const APP_TABS: Tab[] = [{ id: "general", icon: "settings" }];
+ /** This computer's own tabs, only while agents work here. */
+ const DEVICE_TABS: Tab[] = [
+   { id: "folders", icon: "drive" },
+--- a/apps/desktop/src-tauri/src/deep_link.rs
++++ b/apps/desktop/src-tauri/src/deep_link.rs
+@@ -20,7 +20,8 @@ use serde_json::Value;
+ use tauri::{AppHandle, Emitter, Manager, Url};
+ use tauri_plugin_deep_link::DeepLinkExt;
+ 
+-pub const SCHEME: &str = "agenteschat";
++// Bora.Bot (modificado do agentes.chat): o esquema próprio, e só ele (desktop/README.md, "Esquema de link").
++pub const SCHEME: &str = "borabot";
+ /// A connect link is short (a server and a token or a claim); anything longer isn't one.
+ const MAX_LINK: usize = 2048;
+ /// A connect link's code: 8 of these, shown as `ABCD-EFGH` (packages/engine machine-device.ts `USER_CODE_ALPHABET`).
+@@ -95,7 +96,7 @@ pub fn pair_link(url: &Url) -> Option<PairLink> {
+ 
+ /// The link the welcome window takes: only its checked fields.
+ fn pair_url(pair: &PairLink) -> String {
+-    let mut url = Url::parse("agenteschat://pair").expect("a fixed URL");
++    let mut url = Url::parse(&format!("{SCHEME}://pair")).expect("a fixed URL");
+     url.query_pairs_mut().append_pair("server", &pair.server).append_pair("link", &pair.code);
+     url.to_string()
+ }
+@@ -119,19 +120,21 @@ fn receive(app: &AppHandle, urls: Vec<Url>) {
+         }
+         return;
+     }
+-    let pending = if url.host_str() == Some("pair") {
+-        // ponytail: a server on this computer is left out by its address only; one reached here at another address
+-        // (`discover::served_here`) would pair a second time, after its maker lets it in.
+-        match pair_link(&url) {
+-            Some(pair)
+-                if crate::main_window::agents_here(&pair.server, crate::local_server::is_here(app, &pair.server)) =>
+-            {
+-                pair_url(&pair)
+-            }
+-            _ => return,
++    // Bora.Bot (modificado do agentes.chat): the app opens one server, so a link only counts as a pair link of that
++    // server; a connect link (another server, a sign-in or claim for one) and anything else are dropped.
++    if url.host_str() != Some("pair") {
++        return;
++    }
++    // ponytail: a server on this computer is left out by its address only; one reached here at another address
++    // (`discover::served_here`) would pair a second time, after its maker lets it in.
++    let pending = match pair_link(&url) {
++        Some(pair)
++            if pair.server == crate::servers::CLOUD
++                && crate::main_window::agents_here(&pair.server, crate::local_server::is_here(app, &pair.server)) =>
++        {
++            pair_url(&pair)
+         }
+-    } else {
+-        url.to_string()
++        _ => return,
+     };
+     *app.state::<PendingLink>().0.lock().unwrap_or_else(|e| e.into_inner()) = Some(pending);
+     let _ = crate::present(app, "welcome");
+@@ -152,7 +155,7 @@ pub fn setup(app: &AppHandle) {
+ 
+ /// A second launch carrying a link (Windows, Linux): the link is handled, the main window stays as it is.
+ pub fn in_args(args: &[String]) -> bool {
+-    args.iter().any(|a| a.starts_with("agenteschat:"))
++    args.iter().any(|a| a.strip_prefix(SCHEME).is_some_and(|rest| rest.starts_with(':')))
+ }
+ 
+ #[tauri::command]
+--- a/apps/desktop/src-tauri/src/main_window.rs
++++ b/apps/desktop/src-tauri/src/main_window.rs
+@@ -234,8 +234,11 @@ pub fn open(app: &AppHandle, url: Option<Url>) -> Result<(), String> {
+         // older apps don't take them), that it lists the other servers' workspaces (`workspaces`,
+         // ADR 0154), that it takes the person's app icon (`appIcon`, ADR 0179) and how this computer draws
+         // (`renderer`, and Linux's `system` facts: graphics.rs); nothing else.
++        // Bora.Bot (modificado do agentes.chat): one server, so no other server at sign-in (`servers`) and no other
++        // servers' workspaces (`workspaces`); and no `agenteschat://` back from the browser (`connectorReturn`,
++        // `signedInLink`): this app registers only `borabot` (desktop/README.md, "Esquema de link").
+         .initialization_script(format!(
+-            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: true, files: true, connectorReturn: true, signedInLink: true, workspaces: true, appIcon: true, renderer: {renderer:?}, system: {system} }});",
++            "window.__agentesDesktop = Object.freeze({{ version: {version:?}, platform: {PLATFORM:?}, servers: false, files: true, connectorReturn: false, signedInLink: false, workspaces: false, appIcon: true, renderer: {renderer:?}, system: {system} }});",
+             renderer = crate::graphics::renderer(),
+             system = serde_json::to_string(&crate::graphics::system()).unwrap_or_else(|_| "null".into()),
+         ))
+@@ -1267,11 +1270,8 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
+             }
+             return Ok(json!({}));
+         }
+-        // Only a window of the app's own: the person picks and confirms the server there.
+-        Some("servers") => {
+-            crate::present(&app, "welcome")?;
+-            return Ok(json!({}));
+-        }
++        // Bora.Bot (modificado do agentes.chat): one server; no window to pick another.
++        Some("servers") => return Err("this app opens one server".into()),
+         // The other servers' workspaces, as last read (the page's own server lists its own): the app reads them every
+         // minute while this window shows.
+         Some("workspaces") => {
+@@ -1284,12 +1284,8 @@ pub async fn this_mac(app: AppHandle, webview: tauri::Webview, request: Value) -
+             let others: Vec<_> = crate::workspaces::list(&app).into_iter().filter(|s| s.server != origin).collect();
+             return Ok(json!({ "servers": others }));
+         }
+-        // "Add a workspace": the welcome window, in that mode.
+-        Some("addWorkspace") => {
+-            *app.state::<crate::workspaces::WelcomeMode>().0.lock().unwrap_or_else(|e| e.into_inner()) = Some("add");
+-            crate::present(&app, "welcome")?;
+-            return Ok(json!({}));
+-        }
++        // Bora.Bot (modificado do agentes.chat): a workspace on another server isn't added here.
++        Some("addWorkspace") => return Err("this app opens one server".into()),
+         // A workspace on another server of the list: the window goes there (already signed in, its cookies).
+         Some("openWorkspace") => {
+             let server = request["server"].as_str().unwrap_or_default();
+--- a/apps/desktop/src-tauri/src/menus.rs
++++ b/apps/desktop/src-tauri/src/menus.rs
+@@ -218,7 +218,7 @@ fn build_app_menu(
+         .item(&own("updates", None)?)
+         .item(&sep()?)
+         .item(&own("prefs", Some("CmdOrCtrl+,"))?)
+-        .item(&servers_menu(app, &l)?)
++        // Bora.Bot (modificado do agentes.chat): one server, so no Servers › submenu.
+         .item(&site("orgSettings")?)
+         .item(&sep()?)
+         .services_with_text(l("services"))
+--- a/apps/desktop/src-tauri/src/problem_report.rs
++++ b/apps/desktop/src-tauri/src/problem_report.rs
+@@ -7,16 +7,16 @@ use std::time::Duration;
+ 
+ /// The problem report contract's limit.
+ pub const MAX_BYTES: usize = 256 * 1024;
+-const DEFAULT_URL: &str = "https://telemetry.agentes.chat/v1/problem-report";
++// Bora.Bot (modificado do agentes.chat): nenhum relatório vai para a telemetria do upstream; sem `PROBLEM_REPORT_URL`
++// no ambiente do processo, o envio fica desligado e o painel de relatório só oferece copiar.
+ const TIMEOUT: Duration = Duration::from_secs(15);
+ 
+-/// Where reports go: the app process's `PROBLEM_REPORT_URL` when set (`off` turns sending off), else agentes.chat's.
++/// Where reports go: the app process's `PROBLEM_REPORT_URL` when set (`off` turns sending off), else nowhere.
+ fn target() -> Option<String> {
+     match std::env::var("PROBLEM_REPORT_URL") {
+-        Ok(url) if url.trim() == "off" => None,
+-        Ok(url) if url.trim().is_empty() => Some(DEFAULT_URL.into()),
++        Ok(url) if url.trim() == "off" || url.trim().is_empty() => None,
+         Ok(url) => Some(url),
+-        Err(_) => Some(DEFAULT_URL.into()),
++        Err(_) => None,
+     }
+ }
+ 
+--- a/apps/desktop/src-tauri/src/servers.rs
++++ b/apps/desktop/src-tauri/src/servers.rs
+@@ -144,9 +144,10 @@ fn lock(app: &AppHandle) -> std::sync::MutexGuard<'_, ServerFile> {
+     app.state::<Servers>().inner().file.lock().unwrap_or_else(|e| e.into_inner())
+ }
+ 
+-/// At start: the list as it was, or none yet (no `servers.json`: the first run).
++/// Bora.Bot (modificado do agentes.chat): one server, the build's own (CLOUD). At start the list is that server, open,
++/// whatever `servers.json` held: the app skips the first run and opens straight on CLOUD, and nothing adds another.
+ pub fn load(app: &AppHandle) {
+-    let file = read(app).unwrap_or_default();
++    let file = ServerFile { current: Some(CLOUD.into()), servers: vec![CLOUD.into()] };
+     *lock(app) = file.clone();
+     write(app, &file);
+     for origin in &file.servers {
+@@ -162,8 +163,11 @@ pub fn current(app: &AppHandle) -> Option<Url> {
+     lock(app).current.as_deref().and_then(|c| c.parse().ok())
+ }
+ 
+-/// `origin` becomes the server the main window opens.
++/// `origin` becomes the server the main window opens. Bora.Bot: only CLOUD, which is the list already.
+ pub fn choose(app: &AppHandle, origin: &str) {
++    if origin != CLOUD {
++        return;
++    }
+     grant(app, origin);
+     let file = {
+         let mut file = lock(app);
+@@ -175,6 +179,10 @@ pub fn choose(app: &AppHandle, origin: &str) {
+ }
+ 
+ pub fn replace(app: &AppHandle, old: &str, new: &str) {
++    // Bora.Bot: the list is CLOUD only (the server here, whose address moves, isn't in this build).
++    if new != CLOUD {
++        return;
++    }
+     grant(app, new);
+     let file = {
+         let mut file = lock(app);
+@@ -188,6 +196,10 @@ pub fn replace(app: &AppHandle, old: &str, new: &str) {
+ }
+ 
+ pub fn remove(app: &AppHandle, origin: &str) {
++    // Bora.Bot: the build's own server never leaves the list.
++    if origin == CLOUD {
++        return;
++    }
+     let file = {
+         let mut file = lock(app);
+         file.remove(origin);
+@@ -248,6 +260,10 @@ pub fn servers_get(app: AppHandle) -> ServerFile {
+ #[tauri::command]
+ pub async fn server_choose(app: AppHandle, server: String, page: Option<String>) -> Result<(), String> {
+     let origin = origin_of(&server).filter(|o| *o == server).ok_or("not a server address")?;
++    // Bora.Bot (modificado do agentes.chat): the build's own server only.
++    if origin != CLOUD {
++        return Err("this app opens one server".into());
++    }
+     if page.as_deref().is_some_and(|p| !page_path(p)) {
+         return Err("not a page to open".into());
+     }
+@@ -261,6 +277,10 @@ pub async fn server_choose(app: AppHandle, server: String, page: Option<String>)
+ /// thread of their own: reading or deleting them from a sync command deadlocks on Windows (WebView2).
+ #[tauri::command]
+ pub async fn server_remove(app: AppHandle, server: String) -> Result<(), String> {
++    // Bora.Bot (modificado do agentes.chat): the build's own server stays, signed in.
++    if server == CLOUD {
++        return Err("this app opens one server".into());
++    }
+     remove(&app, &server);
+     let page = app.get_webview(crate::main_window::LABEL);
+     let showing = page.as_ref().and_then(|p| p.url().ok()).is_some_and(|u| u.origin().ascii_serialization() == server);
+--- a/apps/desktop/src-tauri/src/tray.rs
++++ b/apps/desktop/src-tauri/src/tray.rs
+@@ -87,7 +87,7 @@ fn menu(app: &AppHandle) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+     let item = |id: &str, key: &str| MenuItemBuilder::with_id(format!("app:{id}"), l(key)).build(app);
+     let menu = Menu::new(app)?;
+     menu.append(&item("open", "trayOpen")?)?;
+-    menu.append(&crate::menus::servers_menu(app, &l)?)?;
++    // Bora.Bot (modificado do agentes.chat): one server, so no Servers › submenu.
+     // Agents work here (Linux): pause them for the whole computer, or resume.
+     if agents_work_here(app) {
+         let pause = SubmenuBuilder::new(app, l("trayPause"))

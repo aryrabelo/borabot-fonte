@@ -1,0 +1,423 @@
+/*
+ * Tema de chat de trabalho do Bora.Bot, sobre o CSS da imagem pinada (marca/tema.mjs). O marca.mjs grava este
+ * arquivo como assets/bora-tema-<hash>.css e o liga num <link> antes do </body> do index.html: vem depois de todo CSS
+ * do app no documento, inclusive o dos chunks que o Vite põe no <head> depois, e ganha deles em especificidade igual.
+ *
+ * Só seletores e variáveis que existem no dist: cada classe e cada variável do upstream usada aqui é conferida no CSS
+ * do dist a cada execução, e a ausência de uma é falha. As variáveis próprias começam com --bora- e não são conferidas.
+ *
+ * O que muda: barra lateral num verde médio com texto branco, fixa nos dois temas; itens de 30 px; mensagens em linhas planas
+ * com avatar quadrado de canto 6 px; cabeçalho com borda de 1 px; campo de mensagem com borda e canto de 8 px; cantos e
+ * sombras menores; acento verde; telas de entrada com fundo liso. A escolha de estilo de cada pessoa em Configurações
+ * continua valendo: o padrão das DMs sem bolhas vem de uma troca no bundle (TRECHOS_TEMA), não daqui.
+ */
+
+/* ── Paleta: o verde do sapo (#3ca353, #095d22). A barra num tom médio, como a do Slack: branco a 7,3:1, o texto apagado
+   (--bora-side-faint) a 5,5:1 e a 4,6:1 no hover, o branco no item ativo a 5,1:1; no escuro, um tom abaixo. ── */
+:root,
+:root[data-theme] {
+  --bora-side: #1d6338;
+  --bora-side-hover: rgb(255 255 255 / 0.08);
+  --bora-side-chosen: #2d7d4a;
+  --bora-side-ink: #ffffff;
+  --bora-side-muted: #e6f1ea;
+  --bora-side-faint: #d2e5d8;
+  --bora-side-line: rgb(255 255 255 / 0.14);
+  --bora-side-raised: #25703f;
+  --bora-acao: #1f7a3e;
+  --bora-acao-hover: #18682f;
+  --bora-on-acao: #ffffff;
+}
+:root[data-theme="dark"] {
+  --bora-side: #17552f;
+  --bora-side-chosen: #267042;
+  --bora-side-raised: #1f6137;
+}
+
+/* ── Acento num só tom, o da marca: só sem a cor própria do workspace (data-accent) ── */
+:root:not([data-accent]),
+:root:not([data-accent])[data-theme="light"] {
+  --agent: #1f7a3e;
+  --agent2: #3ca353;
+  --agent-soft: #e2f2e5;
+  --on-agent: #ffffff;
+}
+:root:not([data-accent])[data-theme="dark"] {
+  --agent: #5cc370;
+  --agent2: #8fdc9c;
+  --agent-soft: #12301c;
+  --on-agent: #05200d;
+}
+
+/* ── Densidade de app de trabalho: cantos menores, sombras contidas, texto de 15 px ── */
+:root,
+:root[data-theme] {
+  --radius-item: 6px;
+  --radius-md: 8px;
+  --radius-btn: 8px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-section: 8px;
+  --control-r-sm: 6px;
+  --control-r-md: 8px;
+  --control-r-lg: 8px;
+  --name-face: 36px;
+  /* Foco no verde da marca, não no cinza: o anel é o mesmo, só a cor muda. */
+  --focus-color: var(--agent);
+  --field-ring: 0 0 0 2px color-mix(in srgb, var(--agent) 35%, transparent);
+}
+:root[data-theme="light"],
+:root:not([data-theme]) {
+  --e1: 0 1px 1px rgb(23 23 22 / 0.04), 0 0 0 1px var(--line);
+  --e2: 0 1px 3px rgb(23 23 22 / 0.08), 0 0 0 1px var(--line);
+  --e3: 0 8px 24px -8px rgb(23 23 22 / 0.22), 0 0 0 1px var(--line2);
+}
+:root[data-theme="dark"] {
+  --e1: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px var(--line);
+  --e2: 0 2px 8px -2px rgb(0 0 0 / 0.5), 0 0 0 1px var(--line);
+  --e3: 0 12px 32px -8px rgb(0 0 0 / 0.6), 0 0 0 1px var(--line2);
+}
+html:root,
+[data-text-size="md"][data-text-size] {
+  --msg-text: 15px;
+  --msg-line: 22px;
+  --msg-line-tight: 20px;
+}
+
+/* ── Moldura: o verde da barra em volta da área de trabalho, como uma peça só ── */
+.shell__work {
+  background: var(--bora-side);
+}
+[data-theme] .shell__pages {
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+/* ── Sem os céus pixelados do upstream (Sky.tsx): todo canvas de céu, faixa e horizonte some; capas lisas ── */
+.ac-sky,
+.ac-sky-strip,
+.ac-sky-burst,
+.ac-logo__dither,
+.agp-cover__sky,
+.cmp-sky,
+.dlp__sky,
+.ac-approval__sky,
+.workspace-sky,
+.sidebar__horizon,
+.auth__horizon,
+.onb__horizon,
+.ac-card-horizon {
+  display: none;
+}
+.agp-cover {
+  background: color-mix(in srgb, var(--agent) 14%, var(--pane));
+}
+/* Celular: o painel vai de borda a borda, sem a moldura verde em volta. */
+@media (max-width: 760px) {
+  .shell__work {
+    background: var(--pane);
+  }
+  [data-theme] .shell__pages {
+    border-radius: 0;
+  }
+}
+
+/* ── Barra lateral: escura nos dois temas; os tokens do app valem para dentro dela ── */
+.sidebar {
+  color-scheme: dark;
+  --side: var(--bora-side);
+  --side-hover: var(--bora-side-hover);
+  --side-chosen: var(--bora-side-chosen);
+  --side-active: var(--bora-side-raised);
+  --ink: var(--bora-side-ink);
+  --ink2: var(--bora-side-ink);
+  --muted: var(--bora-side-muted);
+  --faint: var(--bora-side-faint);
+  --ink-muted: var(--bora-side-muted);
+  --line: var(--bora-side-line);
+  --line2: rgb(255 255 255 / 0.18);
+  --line-strong: rgb(255 255 255 / 0.3);
+  --plate: rgb(255 255 255 / 0.1);
+  --plate-soft: rgb(255 255 255 / 0.06);
+  --raised: var(--bora-side-raised);
+  --raised-2: var(--bora-side-raised);
+  --surface-raised: var(--bora-side-raised);
+  --sunken: rgb(0 0 0 / 0.2);
+  --surface-sunken: rgb(0 0 0 / 0.2);
+  --bg: var(--bora-side);
+  --surface: var(--bora-side);
+  --pane: var(--bora-side-raised);
+  --top: none;
+  --e1: 0 0 0 1px var(--bora-side-line);
+  --sidebar-agent-face: 20px;
+  --sidebar-rail-face: 24px;
+  background: var(--bora-side);
+  color: var(--bora-side-ink);
+}
+.sidebar:not([data-rail="true"]) :is(.sidebar__item, .sidebar__jump) {
+  min-height: 30px;
+  font-size: 15px;
+  border-radius: 6px;
+}
+.sidebar:not([data-rail="true"]) .sidebar__item:has(> .ac-avatar),
+.sidebar:not([data-rail="true"]) :is([data-agent-row] > .sidebar__item, .sidebar__item[data-right-hand]) {
+  padding-block: 4px;
+  align-items: center;
+}
+.sidebar:not([data-rail="true"]) .sidebar__item > .ac-avatar--sm,
+.sidebar:not([data-rail="true"]) :is([data-agent-row] > .sidebar__item, .sidebar__item[data-right-hand]) > .ac-avatar--sm {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  font-size: 10px;
+}
+/* O papel do agente na mesma linha do nome, discreto e cortado: uma linha por item. */
+.sidebar:not([data-rail="true"]) .sidebar__item-text:has(> .sidebar__item-role) {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+.sidebar:not([data-rail="true"]) .sidebar__item-role,
+.sidebar:not([data-rail="true"]) .sidebar__item-role.ac-tag {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: none;
+  color: var(--bora-side-faint);
+  font-size: 12.5px;
+  font-weight: 400;
+}
+.sidebar .sidebar__item[data-kind="channel"] .sidebar__item-label,
+.sidebar .sidebar__item .sidebar__item-label {
+  color: var(--bora-side-muted);
+  font-weight: 400;
+}
+.sidebar .sidebar__item[data-unread="true"] .sidebar__item-label,
+.sidebar .sidebar__item[data-kind="channel"][data-unread="true"] .sidebar__item-label {
+  color: #ffffff;
+  font-weight: 700;
+}
+.sidebar .sidebar__item[data-kind="channel"][data-unread="true"]::before {
+  display: none;
+}
+.sidebar .sidebar__item[data-status="active"],
+.sidebar .sidebar__item[data-status="active"]:hover {
+  background: var(--bora-side-chosen);
+  color: #ffffff;
+  font-weight: 400;
+}
+.sidebar .sidebar__item[data-status="active"] :is(.sidebar__item-label, .sidebar__item-role, .sidebar__item-meta, .sidebar__channel-icon, .ac-icon) {
+  color: #ffffff;
+  opacity: 1;
+}
+.sidebar .sidebar__item[data-status="active"] .sidebar__item-label {
+  font-weight: 700;
+}
+.sidebar__section-head .sidebar__label,
+.sidebar__section--part .sidebar__section-head .sidebar__label {
+  color: var(--bora-side-faint);
+  font-size: 13px;
+  font-weight: 600;
+}
+.sidebar .sidebar__unread {
+  background: #cd2f2f;
+  color: #ffffff;
+}
+.sidebar .sidebar__unread--quiet {
+  background: rgb(255 255 255 / 0.18);
+  color: #ffffff;
+}
+
+/* ── Cabeçalho do canal: fundo liso, borda de 1 px e título forte ── */
+.channel__header {
+  background: var(--pane);
+  border-bottom: 1px solid var(--line2);
+}
+.channel__title {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+/* ── Mensagens: linhas planas, avatar quadrado de canto 6 px, nome em negrito, fundo sutil no hover ── */
+.channel__messages .ac-msg {
+  border-radius: 0;
+}
+.channel__messages .ac-msg:hover {
+  background: var(--plate-soft);
+}
+.ac-msg .ac-msg__avatar .ac-avatar,
+.ac-msg .ac-msg__avatar .ac-avatar.ac-avatar--framed,
+.ac-msg .ac-msg__avatar .ac-avatar--agent {
+  border-radius: 6px;
+}
+.ac-msg__author {
+  font-weight: 700;
+}
+
+/* ── Presença: uma bolinha, não o selo em pixels (que parece uma caixa de seleção); nas mensagens, nenhuma ── */
+.ac-msg .ac-msg__avatar .ac-avatar__badge {
+  display: none;
+}
+.ac-avatar__badge {
+  right: -2px;
+  bottom: -2px;
+}
+.ac-avatar__badge .ac-presence {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--presence);
+  box-shadow: 0 0 0 2px var(--presence-ring, var(--raised));
+}
+.ac-avatar__badge .ac-presence > * {
+  display: none;
+}
+/* Offline: só o contorno, como num chat de trabalho. */
+.ac-avatar__badge .ac-presence[data-presence="offline"] {
+  background: var(--presence-ring, var(--raised));
+  box-shadow: inset 0 0 0 2px var(--faint), 0 0 0 2px var(--presence-ring, var(--raised));
+}
+
+/* ── Campo de mensagem: borda, canto de 8 px, sem sombra; a borda escurece com o foco ── */
+.ac-composer {
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  background: var(--pane);
+}
+.ac-composer:focus-within {
+  box-shadow: inset 0 0 0 1px var(--ink-muted);
+}
+
+/* ── Botão principal no verde da marca ── */
+.ac-btn--primary:not(:disabled, [aria-disabled="true"]) {
+  background: var(--bora-acao);
+  color: var(--bora-on-acao);
+  box-shadow: none;
+}
+.ac-btn--primary:hover:not(:disabled, [aria-disabled="true"]) {
+  background: var(--bora-acao-hover);
+}
+
+/* ── Telas de entrada (login, convite): fundo liso, cartão com borda ── */
+.auth__bubble {
+  border-radius: 8px;
+  background: var(--raised);
+  box-shadow: 0 0 0 1px var(--line2);
+}
+/* O selo "Último usado" no acento da marca, não no azul de informação do upstream. */
+.auth .ac-chip--info {
+  color: var(--agent);
+  background: var(--agent-soft);
+}
+
+/* ── Nada de pixelado (decisão de 2026-11-30, que revoga o "fica de propósito" de 2026-11-19): o que o upstream desenha
+   em grade de pixels some ou fica liso. O sapo-figurinha das telas de aviso e da busca vazia está em marca/rostos.css. ── */
+/* Todo céu, inclusive a capa do onboarding e do /welcome: `.onbw__cover > .ac-sky` (e `.wiki-sky .ac-sky`) põem
+   display:block com dois seletores de classe e ganhavam do `.ac-sky` acima. */
+html:root .ac-sky {
+  display: none;
+}
+/* Confete do fim do onboarding: bolinhas, não quadradinhos. */
+.onb-confetti i {
+  border-radius: 50%;
+  image-rendering: auto;
+}
+/* "Baixar a foto do time" do fim do onboarding (o PNG em pixels): sai, até o redesenho com os rostos. O mesmo botão de
+   texto no passo de contratar fica. */
+.onbx:has(.onb-next) .onbx__back--text {
+  display: none;
+}
+/* A fonte pontilhada (Doto: "BETA" e relógio do tour, +N do time, código de conexão) vira a do texto. */
+:root {
+  --font-dot: var(--font-sans);
+}
+/* Presença fora do avatar (o "Offline" do painel do agente, listas): a mesma bolinha do avatar; offline, só o contorno. */
+.ac-presence {
+  border-radius: 50%;
+  background: var(--presence);
+}
+.ac-presence > * {
+  display: none;
+}
+.ac-presence[data-presence="offline"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--faint);
+}
+/* Figurinhas (os agentes em pixels, ADR 0091 do upstream): a aba do seletor some até existir um pacote em feltro, e
+   as já mandadas (no chat, no aviso de entrada, no plano do time) não aparecem. Trocá-las pelo rosto de cada agente pede
+   um trecho no chunk (o adesivo não leva o nome); fica para depois. */
+.ac-picker .ac-seg__item[id$="-trigger-stickers"],
+.ac-picker .ac-stickers,
+.ac-sticker {
+  display: none;
+}
+/* Gráficos de execução (Rotinas, Atividade, tarefas, missões): ficam, por serem dados, mas lisos e de cantos redondos. */
+.ac-run-strip,
+.ac-run-mark,
+.ac-run-key,
+.ac-run-lane,
+.ac-month-runs,
+.ac-crit-pixels,
+.ac-work-sweep,
+.ac-plan-strip canvas {
+  image-rendering: auto;
+  border-radius: 3px;
+}
+/* Miniatura de painel: o ladrilho em pixels vira um tracejado com fundo liso. */
+.db-thumb__tile:not(.db-thumb__tile--empty) {
+  background: color-mix(in srgb, var(--wg-s) 12%, transparent);
+  border-style: dashed;
+  image-rendering: auto;
+}
+/* Spinner de pixels (PixelSpinner, um canvas): o padding encolhe o desenho a zero e a borda vira um anel que gira,
+   parado com movimento reduzido. --mark-size é o lado, que o componente põe no style. */
+.ac-pixspin {
+  box-sizing: border-box;
+  padding: calc(var(--mark-size, 14px) / 2 - 2px);
+  border: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: bora-giro 0.8s linear infinite;
+}
+@keyframes bora-giro {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-pixspin {
+    animation: none;
+  }
+}
+/* Marca do cargo e do app (RoleMark, AppMark): o pontilhado da cor vira um disco liso. O ::before herda o fundo do
+   style (o SVG em grade) e o desfoca, atrás do ícone. */
+.ac-rolemark {
+  position: relative;
+  isolation: isolate;
+}
+.ac-rolemark::before {
+  content: "";
+  position: absolute;
+  inset: -30%;
+  z-index: -1;
+  background: inherit;
+  filter: blur(4px);
+}
+/* "Como você quer aparecer?": só "Enviar uma foto"; "Criar um avatar" (o retrato em pixels) sai. */
+.avatar-ask__door:has(> .avatar-ask__art--sky) {
+  display: none;
+}
+.avatar-ask {
+  grid-template-columns: 1fr;
+}
+/* Fundo da conversa: sem as famílias Céu e Agentes (canvas em pixels) no seletor, nem atrás de quem já as escolheu. */
+.wallpaper-dialog__family:has(.chat-wallpaper[data-kind="sky"]),
+.wallpaper-tile:has(> .chat-wallpaper[data-kind="agents"]),
+.chat-wallpaper:is([data-kind="sky"], [data-kind="agents"]) > .chat-wallpaper__canvas {
+  display: none;
+}
+/* O brilho em pixels quando um passo do checklist da primeira mensagem se conclui. */
+.setup-cl__burst {
+  display: none;
+}

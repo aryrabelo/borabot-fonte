@@ -1,0 +1,128 @@
+/*
+ * Rostos dos agentes do Bora.Bot (marca/rostos.mjs). O marca.mjs grava este arquivo, mais uma regra por rosto
+ * com a imagem, como assets/bora-rostos-<hash>.css e o liga num <link> antes do </body> do index.html, depois do tema.
+ *
+ * Só o avatar de agente com data-rosto (posto no chunk do Avatar, fora de host registrado): o rosto em feltro redondo
+ * no lugar do boneco em pixels (o canvas some), com um anel roxo de IA. Pessoas ficam como estão, menos o retrato em
+ * pixels (ADR 0166 do upstream), que vira as iniciais no mesmo chunk. O agente dos estados vazios ("Tudo em dia") vira o
+ * rosto do braço direito, com o mesmo anel.
+ * Estado: pensando ou escrevendo (ac-avatar--running), um halo que pulsa no anel, parado com movimento reduzido;
+ * dormindo (sem plano ou orçamento), o rosto esmaecido.
+ */
+
+/* ── O roxo do anel: violeta azulado, contraste de 4,3:1 no fundo claro e de 6,5:1 no escuro. O halo (forte no início
+   do pulso, parado com movimento reduzido) é mais denso no escuro, onde o roxo translúcido some no fundo. ── */
+:root,
+:root[data-theme] {
+  --bora-rosto-roxo: #7c5cff;
+  --bora-rosto-halo-forte: 60%;
+  --bora-rosto-halo: 40%;
+}
+:root[data-theme="dark"] {
+  --bora-rosto-roxo: #9b85ff;
+  --bora-rosto-halo-forte: 90%;
+  --bora-rosto-halo: 70%;
+}
+
+/* ── O rosto: redondo em todo lugar. O !important ganha dos cantos do app e do tema (avatar quadrado nas mensagens e
+   na barra lateral, o canto cortado dos pins), que têm seletores mais fortes. ── */
+.ac-avatar.ac-avatar--agent[data-rosto] {
+  --bora-rosto-anel: 2px;
+  background: var(--raised) center / cover no-repeat;
+  border-radius: 50% !important;
+}
+.ac-avatar.ac-avatar--agent[data-rosto] > .ac-avatar__canvas {
+  display: none;
+}
+/* Sem o filete do quadrado (ac-avatar--framed). */
+.ac-avatar.ac-avatar--agent[data-rosto]::before {
+  content: none;
+}
+
+/* ── O anel: por dentro da borda, para não mudar o tamanho nem cobrir o anel das pilhas de avatares (box-shadow do
+   próprio avatar). Ocupa o ::after, que o upstream usa no contorno de quem trabalha. ── */
+.ac-avatar.ac-avatar--agent[data-rosto]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 var(--bora-rosto-anel) var(--bora-rosto-roxo);
+  pointer-events: none;
+}
+.ac-avatar.ac-avatar--agent.ac-avatar--xs[data-rosto] {
+  --bora-rosto-anel: 1.5px;
+}
+.ac-avatar.ac-avatar--agent.ac-avatar--lg[data-rosto] {
+  --bora-rosto-anel: 3px;
+}
+.ac-avatar.ac-avatar--agent.ac-avatar--xl[data-rosto] {
+  --bora-rosto-anel: 4px;
+}
+/* No cartão de perfil, a placa atrás do avatar (o canto cortado do boneco) fica redonda como o rosto. */
+.mcard__face:has(.ac-avatar[data-rosto]),
+.mcard__face:has(.ac-avatar[data-rosto]) > .profile-trigger {
+  border-radius: 50%;
+}
+
+/* ── Pensando ou escrevendo: o halo pulsa para fora do anel ── */
+.ac-avatar.ac-avatar--agent.ac-avatar--running[data-rosto]::after {
+  animation: bora-rosto-halo 1.6s ease-out infinite;
+}
+@keyframes bora-rosto-halo {
+  0% {
+    box-shadow: inset 0 0 0 var(--bora-rosto-anel) var(--bora-rosto-roxo), 0 0 0 0 color-mix(in srgb, var(--bora-rosto-roxo) var(--bora-rosto-halo-forte), transparent);
+  }
+  100% {
+    box-shadow: inset 0 0 0 var(--bora-rosto-anel) var(--bora-rosto-roxo), 0 0 0 calc(var(--bora-rosto-anel) * 3) color-mix(in srgb, var(--bora-rosto-roxo) 0%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-avatar.ac-avatar--agent.ac-avatar--running[data-rosto]::after {
+    animation: none;
+    box-shadow: inset 0 0 0 var(--bora-rosto-anel) var(--bora-rosto-roxo), 0 0 0 calc(var(--bora-rosto-anel) * 1.5) color-mix(in srgb, var(--bora-rosto-roxo) var(--bora-rosto-halo), transparent);
+  }
+}
+
+/* ── Dormindo: o rosto e o anel esmaecidos ── */
+.ac-avatar.ac-avatar--agent.ac-avatar--sleeping[data-rosto] {
+  filter: grayscale(0.7);
+  opacity: 0.75;
+}
+
+/* ── Estado vazio com agente (EmptyState agent=): o rosto do braço direito no lugar do adesivo e do brilho em pixels.
+   O adesivo é um canvas sem nome nem acessório do agente, então o rosto é um só (ROSTO_VAZIO, marca/rostos.mjs). ── */
+.ac-empty__agent > :is(.ac-sticker, .ac-sky-glow) {
+  display: none;
+}
+.ac-empty__agent::before {
+  content: "";
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: var(--raised) center / cover no-repeat;
+  box-shadow: inset 0 0 0 3px var(--bora-rosto-roxo);
+}
+.ac-empty--panel .ac-empty__agent::before {
+  width: 96px;
+  height: 96px;
+}
+
+/* ── O sapo-figurinha (FIGURINHAS, marca/rostos.mjs) no lugar do adesivo e da lupa em pixels: na página não encontrada
+   e na busca de conectores sem resultado, o neutro; na tela de erro (o adesivo tonto), o com a gota. As imagens vêm
+   nas regras geradas no fim. ── */
+.auth__face > .ac-sticker,
+.ac-empty__art > .ac-searchpx {
+  display: none;
+}
+.auth__face:has(> .ac-sticker)::before,
+.ac-empty__art:has(> .ac-searchpx)::before {
+  content: "";
+  width: 112px;
+  height: 112px;
+  background: center / contain no-repeat;
+}
+/* O adesivo descia 6 px na base da caixa (112x104); o sapo também. */
+.auth__face:has(> .ac-sticker)::before {
+  margin-bottom: -6px;
+}

@@ -1,0 +1,31 @@
+# Onde "agentes.chat" solto (fora de endereço, de @agenteschat/* e de comentário) pode ficar no código do app e nos
+# textos do @agenteschat/i18n que ele embute, e quantas vezes (aplicar.sh, passo 7). Fora daqui, ou num número
+# diferente, o aplicar.sh falha: o upstream mudou e a decisão precisa ser revista.
+# arquivo	vezes	motivo
+apps/desktop/src-tauri/capabilities/main.json	1	description da capability: não aparece para ninguém
+apps/desktop/src-tauri/capabilities/welcome.json	2	description da capability: não aparece para ninguém
+apps/desktop/src-tauri/src/bench.rs	1	eprintln do modo de medição (stderr, só com a flag de bench)
+apps/desktop/src-tauri/src/lib.rs	1	expect do builder do Tauri: só num crash ao abrir
+apps/desktop/src-tauri/src/local_server.rs	5	"Rodar neste computador", que o build não leva (sem tauri.native.conf.json): .env, diagnóstico e pasta apagada do servidor local
+apps/desktop/src-tauri/src/menus.rs	1	atribuição do NOTICE no Sobre do menu ("Based on agentes.chat by AGENTESCHAT, LLC", AGPL §7(b))
+apps/desktop/src-tauri/src/servers.rs	1	eprintln (stderr)
+apps/desktop/src/host/fake.ts	4	host de mentira do modo dev (main.tsx só o usa sem Tauri)
+apps/desktop/src/report/report.ts	1	cabeçalho do formato do relatório de problema do upstream (envio desligado; o texto copiado segue o formato)
+packages/client/src/lib/server.ts	1	readInstance: o servidor se identifica como "agentes.chat" em /api/instance; trocar faria o app recusar o próprio servidor
+packages/i18n/src/en.ts	2	basedOn (atribuição) e agenteschatName (o agentes.chat como origem de importação), as chaves da PROTEGIDA
+packages/i18n/src/pt-BR.ts	2	basedOn e agenteschatName
+packages/i18n/src/locales/de.json	2	basedOn e agenteschatName
+packages/i18n/src/locales/es.json	2	basedOn e agenteschatName
+packages/i18n/src/locales/fr.json	2	basedOn e agenteschatName
+packages/i18n/src/locales/id.json	2	basedOn e agenteschatName
+packages/i18n/src/locales/it.json	2	basedOn e agenteschatName
+packages/i18n/src/locales/ja.json	2	basedOn e agenteschatName
+packages/i18n/src/locales/ko.json	2	basedOn e agenteschatName
+packages/i18n/src/locales/nl.json	2	basedOn e agenteschatName
+packages/i18n/src/locales/pl.json	2	basedOn e agenteschatName
+packages/i18n/src/locales/ru.json	2	basedOn e agenteschatName
+packages/i18n/src/locales/tr.json	2	basedOn e agenteschatName
+packages/i18n/src/locales/zh-Hans.json	2	basedOn e agenteschatName
+packages/ui/src/components/HostingScene.tsx	1	cena do web ("onde hospedar"); o app não a importa, entra no bundle pelo índice do @agenteschat/ui
+packages/ui/src/components/Logo.tsx	1	aria-label do logo do upstream; o app não o importa (usa BrandFace)
+packages/ui/src/sky/workspace.ts	1	compara o nome do workspace para escolher o céu: não é texto
